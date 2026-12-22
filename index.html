@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>収入と支払いの管理</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111815" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家計メモ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+:root{--bg:#f2f5f3;--surf:#fff;--ink:#17231f;--mut:#65736d;--line:#dbe2de;--inc:#0b7a5a;--out:#c0410b;--sub:#b7791f;--btn:#17231f;--btnT:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111815;--surf:#192220;--ink:#e7eeeb;--mut:#92a29b;--line:#2b3733;--inc:#4cc9a0;--out:#f59a6b;--sub:#e8b04a;--btn:#e7eeeb;--btnT:#111815}}
+:root[data-theme="dark"]{--bg:#111815;--surf:#192220;--ink:#e7eeeb;--mut:#92a29b;--line:#2b3733;--inc:#4cc9a0;--out:#f59a6b;--sub:#e8b04a;--btn:#e7eeeb;--btnT:#111815}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* 上部（タイトル・月・タブ）はスクロールしても画面上に残す */
+.head{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px 0;margin:0 -16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:600}
+h2{font-size:15px;margin:34px 0 10px;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation}
+.mon{display:flex;align-items:center;gap:4px}.mon b{min-width:110px;text-align:center;font-size:17px}
+.ic{border:1px solid var(--line);background:var(--surf);border-radius:10px;width:44px;height:44px;cursor:pointer;font-size:20px}
+.tabs{display:flex;gap:4px;margin:10px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:12px 8px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:15px}
+.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.hero{margin:24px 0 8px}.hero small{color:var(--mut);display:block}
+.big{font-size:clamp(38px,11vw,58px);font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.neg{color:var(--out)}
+.sum{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:16px 0}
+.sum div{padding:12px 0;min-width:0}.sum div+div{border-left:1px solid var(--line);padding-left:16px}
+.sum small{color:var(--mut);display:block}.sum b{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.i{color:var(--inc)}.o{color:var(--out)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);min-height:52px}
+.row .d{color:var(--mut);width:44px;flex:none;font-variant-numeric:tabular-nums}
+.row .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .t em{font-style:normal;color:var(--mut);font-size:13px;display:block}
+.row .a{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+/* 削除・編集ボタンは指で押しやすい大きさ（44px）に */
+.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;line-height:1;min-width:44px;min-height:44px;padding:0;flex:none;border-radius:8px}
+.x:active{background:var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.cr{padding:10px 0;border-bottom:1px solid var(--line)}
+.cr .h{display:flex;align-items:center;gap:8px;min-height:24px}.cr .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%}
+.fr{padding:10px 0;border-bottom:1px solid var(--line)}
+.fr .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fr .h b{font-size:18px;font-variant-numeric:tabular-nums}
+.fr .bd{color:var(--mut);font-size:13px}
+.tag{font-size:12px;color:var(--sub)}
+form{display:flex;flex-wrap:wrap;gap:10px 8px;margin:12px 0;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px;min-width:0}
+/* iPhoneは16px未満の入力欄をタップすると画面が拡大されるので16pxにする */
+input,select{background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%;font-size:16px;min-height:44px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+input[type=color]{padding:2px;width:52px;height:44px}
+.f1{flex:1 1 140px}.f2{flex:0 0 130px}.f3{flex:0 0 100px}
+.go{background:var(--btn);color:var(--btnT);border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer;font-weight:600}
+.go:active{opacity:.8}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--btn);color:var(--btnT);border-color:var(--btn)}
+.empty,.note{color:var(--mut);padding:8px 0;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--btn);color:var(--btnT);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:10}
+#toast.on{opacity:1}
+details{margin-top:40px;color:var(--mut)}
+summary{padding:10px 0;cursor:pointer}
+details ol{padding-left:1.4em}
+textarea{width:100%;height:100px;background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:16px monospace}
+:focus-visible{outline:2px solid var(--inc);outline-offset:2px}
+/* スマホ幅：入力欄を2列に並べ、ボタンは横いっぱいにする */
+@media (max-width:560px){
+  h1{font-size:15px}
+  .mon b{min-width:96px;font-size:16px}
+  form .f1{flex:1 1 100%}
+  form .f2,form .f3{flex:1 1 calc(50% - 4px)}
+  form .go{flex:1 1 100%}
+  #fc .f1{flex:1 1 calc(100% - 68px)}
+  .sum b{font-size:18px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+<div class="top"><h1>収入と支払いの管理</h1>
+  <div class="mon"><button class="ic" id="prev" aria-label="前の月">‹</button><b id="ml"></b><button class="ic" id="next" aria-label="次の月">›</button></div></div>
+<nav class="tabs"><button data-t="home" class="on">ホーム</button><button data-t="pay">支払い</button><button data-t="inc">収入</button></nav>
+</div>
+
+<section data-tab="home">
+  <div class="hero"><small id="hl"></small><div class="big" id="rem"></div></div>
+  <div class="sum"><div><small>収入の見込み</small><b class="i" id="tin"></b></div><div><small>支払い（カード＋現金）</small><b class="o" id="tout"></b></div></div>
+  <h2>支払い方法別</h2><div id="hc"></div>
+  <h2>今後6か月の見通し</h2><div id="ho"></div>
+  <div class="note">現金などその場で払った分も、記録した日の月の残りからすぐ引かれます。支払いは記録済みの分だけを集計します。収入は、バイトの勤務記録（なければ目安）・仕送り・その他の収入の合計です。</div>
+</section>
+
+<section data-tab="pay" hidden>
+  <h2>支払いの記録</h2>
+  <form id="fp">
+    <label class="f2">日付<input type="date" id="pd" required></label>
+    <label class="f2">支払い方法<select id="ps" required></select></label>
+    <label class="f1">内容<input id="pm" placeholder="例：食料品" maxlength="40" enterkeyhint="next"></label>
+    <label class="f2">金額（円）<input type="number" id="pa" min="1" step="1" inputmode="numeric" required enterkeyhint="done"></label>
+    <button class="go">支払いを追加</button>
+  </form>
+  <div class="chips" id="chips"></div><div id="pl"></div>
+  <h2>カード</h2><div id="pc"></div>
+  <form id="fc">
+    <label class="f1">カード名<input id="cn" placeholder="例：楽天カード" required maxlength="30"></label>
+    <label>色<input type="color" id="cc" value="#2563eb"></label>
+    <button class="go">カードを追加</button>
+  </form>
+</section>
+
+<section data-tab="inc" hidden>
+  <h2>この月に受け取る収入</h2><div id="fi"></div>
+  <h2>その他の収入</h2><div id="ol"></div>
+  <form id="fo">
+    <label class="f2">日付<input type="date" id="od" required></label>
+    <label class="f2">金額（円）<input type="number" id="oa" min="1" step="1" inputmode="numeric" required></label>
+    <label class="f1">内容<input id="on" placeholder="例：臨時収入" required maxlength="40"></label>
+    <button class="go">収入を追加</button>
+  </form>
+
+  <h2>勤務の記録（この月の日付の分）</h2>
+  <div id="wt"></div><div id="wl"></div>
+  <form id="fw">
+    <label class="f2">日付<input type="date" id="wd" required></label>
+    <label class="f3"><span id="wu">時間</span><input type="number" id="wh" min="0.25" max="24" step="0.25" inputmode="decimal" required></label>
+    <label class="f1">バイト先<select id="wj" required></select></label>
+    <button class="go">勤務を追加</button>
+  </form>
+
+  <h2>バイト先</h2><div id="jl"></div>
+  <form id="fj">
+    <label class="f1">名前<input id="jn" placeholder="例：カフェ" required maxlength="30"></label>
+    <label class="f3">給与の単位<select id="ju"><option value="hour">時給</option><option value="koma">1コマ</option></select></label>
+    <label class="f3">単価（円）<input type="number" id="jw" min="1" step="1" inputmode="numeric" required></label>
+    <label class="f3">給料日<input type="number" id="jp" min="1" max="31" inputmode="numeric" placeholder="31で月末" required></label>
+    <label class="f3">締め日<input type="number" id="jc" min="1" max="28" inputmode="numeric" placeholder="末日"></label>
+    <label class="f3">支払い月<select id="jg"><option value="0">当月</option><option value="1" selected>翌月</option><option value="2">翌々月</option></select></label>
+    <label class="f3">月の目安<input type="number" id="jh" min="0" step="1" inputmode="numeric" placeholder="時間/コマ"></label>
+    <button class="go" id="jb">バイト先を追加</button> <button class="x" type="button" id="jx" hidden style="font-size:14px;flex:1 1 100%">キャンセル</button>
+  </form>
+  <div class="note">塾など1コマ単位の給料は「1コマ」を選びます。締め日を空欄にすると月末締めです。例）月末締め翌月25日払い：締め日は空欄、支払い月は翌月、給料日は25。15日締め当月末払い：締め日は15、支払い月は当月、給料日は31（月末）。月の目安は、勤務記録がない月の見積もりに使います。</div>
+
+  <h2>仕送り</h2>
+  <form id="fa">
+    <label class="f2">毎月の金額（円）<input type="number" id="aa" min="0" step="1" inputmode="numeric"></label>
+    <label class="f3">受け取る日<input type="number" id="ad" min="1" max="31" inputmode="numeric" placeholder="20"></label>
+    <button class="go">仕送りを保存</button>
+  </form>
+</section>
+
+<details><summary>はじめての方へ（使い方）</summary>
+  <ol>
+    <li>「支払い」タブでカードを登録し、支払いを記録します。現金などその場で払った分は「現金・すぐ払い」を選びます。</li>
+    <li>「収入」タブでバイト先（時給か1コマ、締め日、給料日）を登録し、勤務を記録します。仕送りもここで登録します。</li>
+    <li>「ホーム」で、月の残りと今後6か月の見通しを確認します。</li>
+  </ol>
+  <p>入力したデータはあなたのブラウザにだけ保存され、他の人には見えません。同じURLを友達が開いても、データは別々です。</p>
+  <p><b>iPhoneでアプリのように使うには：</b>Safariの共有ボタン（□に↑）→「ホーム画面に追加」。以後はホーム画面のアイコンから開いてください（Safariで入れたデータは、ホーム画面のアプリには引き継がれません）。</p>
+</details>
+<details>
+  <summary>バックアップと復元</summary>
+  <p>データはこのブラウザだけに保存され、他の人には見えません。別の端末へ移すときは、書き出した文字列を貼り付けて読み込んでください（今のデータに追加されます）。</p>
+  <textarea id="bk" aria-label="バックアップデータ"></textarea>
+  <p><button class="go" id="ex" type="button">書き出してコピー</button> <button class="go" id="im" type="button">読み込む</button></p>
+</details>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const KEY='money-hub:v1';
+let S={cards:[],payments:[],incomes:[],jobs:[],logs:[],allow:{amount:0,day:20}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const $=id=>document.getElementById(id);
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+const addM=(ym,d)=>{let[y,m]=ym.split('-').map(Number);m+=d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)};
+const cur=now.getFullYear()+'-'+pad(now.getMonth()+1);
+const lab=ym=>{const[y,m]=ym.split('-');return y+'年'+Number(m)+'月'};
+const md=d=>d.slice(5).replace('-','/');
+const sum=a=>a.reduce((s,x)=>s+x.amount,0);
+const U=j=>j&&j.unit==='koma'?'コマ':'時間';
+const dl=d=>d>=31?'月末':d+'日';
+const per=(j,cm)=>{const cd=j.close||0,m=Number(cm.split('-')[1]);return cd?Number(addM(cm,-1).split('-')[1])+'/'+(cd+1)+'〜'+m+'/'+cd:m+'月分'};
+let ym=cur,filt='all',tab='home',tt,editId=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした。バックアップを取ってください。')}}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const inM=(a,m)=>a.filter(x=>x.date.startsWith(m));
+const hoursOf=(id,m)=>S.logs.filter(l=>l.jobId===id&&l.date.startsWith(m));
+const card=id=>S.cards.find(c=>c.id===id);
+
+function forecast(rm){
+  const parts=[];
+  S.jobs.forEach(j=>{
+    const work=addM(rm,-j.lag),cd=j.close||0,lo=addM(work,-1)+'-'+pad(cd||31),hi=work+'-'+pad(cd||31),ls=S.logs.filter(l=>l.jobId===j.id&&l.date>lo&&l.date<=hi),real=ls.length>0;
+    const h=real?ls.reduce((s,l)=>s+l.hours,0):(j.defH||0);
+    if(h>0)parts.push({name:j.name,amount:h*j.wage,h,u:U(j),real,per:per(j,work),day:j.payDay});
+  });
+  if(S.allow&&S.allow.amount>0)parts.push({name:'仕送り',amount:S.allow.amount,fixed:true,day:S.allow.day});
+  return parts;
+}
+const incomeOf=m=>sum(forecast(m))+sum(inM(S.incomes,m));
+
+function cashRow(pay,out){const t=sum(pay.filter(p=>p.cardId==='cash'));return `<div class="cr"><div class="h"><span class="dot" style="background:#65736d"></span><span class="n">現金・すぐ払い</span><b>${yen(t)}</b></div><div class="bar"><i style="width:${out?t/out*100:0}%;background:#65736d"></i></div></div>`}
+function cardRows(del,pay,out){
+  return (del?'':cashRow(pay,out))+(S.cards.length?S.cards.map(c=>{const t=sum(pay.filter(p=>p.cardId===c.id));
+    return `<div class="cr"><div class="h"><span class="dot" style="background:${esc(c.color)}"></span><span class="n">${esc(c.name)}</span><b>${yen(t)}</b>${del?`<button class="x" data-dc="${c.id}" aria-label="${esc(c.name)}を削除">×</button>`:''}</div><div class="bar"><i style="width:${out?t/out*100:0}%;background:${esc(c.color)}"></i></div></div>`}).join(''):'<div class="empty">まだカードがありません。「支払い」から追加できます。</div>');
+}
+
+function render(){
+  $('ml').textContent=lab(ym);
+  const pay=inM(S.payments,ym),out=sum(pay),inc=incomeOf(ym),r=inc-out;
+  $('hl').textContent=lab(ym)+'の残り（収入の見込み − 支払い）';
+  $('rem').textContent=(r<0?'−':'')+yen(Math.abs(r));$('rem').className='big'+(r<0?' neg':'');
+  $('tin').textContent=yen(inc);$('tout').textContent=yen(out);
+  $('hc').innerHTML=cardRows(false,pay,out);$('pc').innerHTML=cardRows(true,pay,out);
+  $('ho').innerHTML=[0,1,2,3,4,5].map(i=>{const m=addM(ym,i),a=incomeOf(m),b=sum(inM(S.payments,m)),d=a-b;
+    return `<div class="fr"><div class="h"><span>${lab(m)}</span><b class="${d<0?'o':''}">${d<0?'−':''}${yen(Math.abs(d))}</b></div><div class="bd">収入 ${yen(a)} − 支払い ${yen(b)}</div></div>`}).join('');
+
+  $('chips').innerHTML=[['all','すべて']].concat(S.cards.map(c=>[c.id,c.name]),[['cash','現金・すぐ払い']]).map(([k,n])=>`<button class="chip${filt===k?' on':''}" data-f="${k}">${esc(n)}</button>`).join('');
+  const pl=pay.filter(p=>filt==='all'||p.cardId===filt).sort((a,b)=>b.date.localeCompare(a.date));
+  $('pl').innerHTML=pl.length?pl.map(p=>{const c=p.cardId==='cash'?{name:'現金・すぐ払い',color:'#65736d'}:card(p.cardId)||{name:'（削除済み）',color:'#999'};
+    return `<div class="row"><span class="d">${md(p.date)}</span><span class="t">${esc(p.memo||'支払い')}<em><span class="dot" style="background:${esc(c.color)}"></span> ${esc(c.name)}</em></span><span class="a">${yen(p.amount)}</span><button class="x" data-dp="${p.id}" aria-label="削除">×</button></div>`}).join(''):'<div class="empty">この月の支払いはまだありません。</div>';
+  const ps=$('ps'),pv=ps.value;
+  ps.innerHTML='<option value="cash">現金・すぐ払い</option>'+(S.cards.length?S.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join(''):'');
+  if(pv==='cash'||S.cards.some(c=>c.id===pv))ps.value=pv;
+
+  const parts=forecast(ym);
+  $('fi').innerHTML=parts.length?parts.map(p=>`<div class="row"><span class="t">${esc(p.name)}${p.real===false?' <span class="tag">目安</span>':''}<em>${p.fixed?p.day+'日ごろ':p.per+'の勤務 '+p.h+p.u+'・'+dl(p.day)}</em></span><span class="a i">${yen(p.amount)}</span></div>`).join(''):'<div class="empty">バイト先か仕送りを登録すると、ここに出ます。</div>';
+  const oi=inM(S.incomes,ym).sort((a,b)=>b.date.localeCompare(a.date));
+  $('ol').innerHTML=oi.length?oi.map(x=>`<div class="row"><span class="d">${md(x.date)}</span><span class="t">${esc(x.name)}</span><span class="a i">${yen(x.amount)}</span><button class="x" data-di="${x.id}" aria-label="削除">×</button></div>`).join(''):'<div class="empty">この月のその他の収入はありません。</div>';
+
+  const sel=$('wj'),sv=sel.value;
+  sel.innerHTML=S.jobs.length?S.jobs.map(j=>`<option value="${j.id}">${esc(j.name)}</option>`).join(''):'<option value="">バイト先なし</option>';
+  if(S.jobs.some(j=>j.id===sv))sel.value=sv;
+  {const sj=S.jobs.find(j=>j.id===sel.value);$('wu').textContent=sj&&sj.unit==='koma'?'コマ数':'時間'}
+  $('wt').innerHTML=S.jobs.map(j=>{const h=sum(hoursOf(j.id,ym).map(l=>({amount:l.hours})));return h?`<div class="row"><span class="t">${esc(j.name)}<em>${h}${U(j)} × ${yen(j.wage)}</em></span><span class="a">${yen(h*j.wage)}</span></div>`:''}).join('');
+  const wl=inM(S.logs,ym).sort((a,b)=>b.date.localeCompare(a.date));
+  $('wl').innerHTML=wl.length?wl.map(l=>{const j=S.jobs.find(j=>j.id===l.jobId);return `<div class="row"><span class="d">${md(l.date)}</span><span class="t">${j?esc(j.name):'（削除済み）'}</span><span class="a">${l.hours}${U(j)}</span><button class="x" data-dl="${l.id}" aria-label="削除">×</button></div>`}).join(''):'<div class="empty">この月の勤務記録はまだありません。</div>';
+  $('jl').innerHTML=S.jobs.length?S.jobs.map(j=>`<div class="row"><span class="t">${esc(j.name)}<em>${j.unit==='koma'?'1コマ':'時給'}${yen(j.wage)}・${j.close?j.close+'日締め':'末日締め'}・${['当月','翌月','翌々月'][j.lag]||'翌月'}${dl(j.payDay)}払い${j.defH?'・目安'+j.defH+U(j):''}</em></span><button class="x" data-ej="${j.id}" aria-label="${esc(j.name)}を編集">✎</button><button class="x" data-dj="${j.id}" aria-label="${esc(j.name)}を削除">×</button></div>`).join(''):'<div class="empty">まだバイト先がありません。</div>';
+  if(S.allow){$('aa').value=S.allow.amount||'';$('ad').value=S.allow.day||''}
+  const dd=ym===cur?cur+'-'+pad(now.getDate()):ym+'-01';
+  ['pd','wd','od'].forEach(i=>{if(!$(i).value||!$(i).value.startsWith(ym))$(i).value=dd});
+  document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==tab);
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+}
+
+$('prev').onclick=()=>{ym=addM(ym,-1);filt='all';render()};
+$('next').onclick=()=>{ym=addM(ym,1);filt='all';render()};
+$('wj').onchange=()=>render();
+// 追加したらキーボードを閉じる（スマホで結果が見えるように）
+const blur=()=>{if(document.activeElement)document.activeElement.blur()};
+$('fc').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n)return;
+  S.cards.push({id:uid(),name:n,color:$('cc').value});$('cn').value='';blur();save();render();toast('カードを追加しました')};
+$('fp').onsubmit=e=>{e.preventDefault();if(!$('ps').value){toast('先にカードを追加してください');return}
+  const p={id:uid(),date:$('pd').value,cardId:$('ps').value,memo:$('pm').value.trim(),amount:Number($('pa').value)};
+  S.payments.push(p);$('pm').value='';$('pa').value='';ym=p.date.slice(0,7);blur();save();render();toast('支払いを追加しました')};
+$('fo').onsubmit=e=>{e.preventDefault();
+  const x={id:uid(),date:$('od').value,name:$('on').value.trim(),amount:Number($('oa').value)};
+  S.incomes.push(x);$('on').value='';$('oa').value='';ym=x.date.slice(0,7);blur();save();render();toast('収入を追加しました')};
+$('fj').onsubmit=e=>{e.preventDefault();
+  const jd={name:$('jn').value.trim(),wage:Number($('jw').value),payDay:Number($('jp').value),lag:Number($('jg').value),close:Number($('jc').value)||0,unit:$('ju').value,defH:Number($('jh').value)||0};
+  if(editId){const k=S.jobs.findIndex(j=>j.id===editId);if(k>=0)S.jobs[k]=Object.assign(S.jobs[k],jd)}else S.jobs.push(Object.assign({id:uid()},jd));
+  const was=editId;resetJobForm();blur();save();render();toast(was?'バイト先を更新しました':'バイト先を追加しました')};
+$('jx').onclick=resetJobForm;
+function editJob(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;editId=id;$('jn').value=j.name;$('ju').value=j.unit||'hour';$('jw').value=j.wage;$('jp').value=j.payDay;$('jc').value=j.close||'';$('jg').value=String(j.lag||0);$('jh').value=j.defH||'';$('jb').textContent='変更を保存';$('jx').hidden=false;$('fj').scrollIntoView({block:'center'});toast('下のフォームに読み込みました。修正して「変更を保存」を押してください')}
+function resetJobForm(){editId=null;['jn','jw','jp','jh','jc'].forEach(i=>$(i).value='');$('ju').value='hour';$('jg').value='1';$('jb').textContent='バイト先を追加';$('jx').hidden=true}
+$('fw').onsubmit=e=>{e.preventDefault();if(!$('wj').value){toast('先にバイト先を追加してください');return}
+  const l={id:uid(),date:$('wd').value,jobId:$('wj').value,hours:Number($('wh').value)};
+  S.logs.push(l);$('wh').value='';ym=l.date.slice(0,7);blur();save();render();toast('勤務を追加しました')};
+$('fa').onsubmit=e=>{e.preventDefault();S.allow={amount:Number($('aa').value)||0,day:Number($('ad').value)||20};blur();save();render();toast('仕送りを保存しました')};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-ej],[data-t],[data-f],[data-dc],[data-dp],[data-di],[data-dl],[data-dj]');if(!t)return;const d=t.dataset;
+  if(d.ej){editJob(d.ej);return}
+  if(d.t){tab=d.t;render();window.scrollTo(0,0);return}
+  if(d.f){filt=d.f;render();return}
+  if(d.dc&&S.payments.some(p=>p.cardId===d.dc)){toast('支払い記録があるカードは削除できません。先に記録を削除してください。');return}
+  if(d.dj&&S.logs.some(l=>l.jobId===d.dj)){toast('勤務記録があるバイト先は削除できません。先に記録を削除してください。');return}
+  // スマホでの押し間違いを防ぐため、削除前に確認する
+  if(!confirm('削除しますか？'))return;
+  if(d.dp)S.payments=S.payments.filter(p=>p.id!==d.dp);
+  if(d.di)S.incomes=S.incomes.filter(p=>p.id!==d.di);
+  if(d.dl)S.logs=S.logs.filter(l=>l.id!==d.dl);
+  if(d.dc){S.cards=S.cards.filter(c=>c.id!==d.dc);if(filt===d.dc)filt='all'}
+  if(d.dj){S.jobs=S.jobs.filter(j=>j.id!==d.dj);if(editId===d.dj)resetJobForm()}
+  save();render();toast('削除しました');
+});
+$('ex').onclick=async()=>{const s=JSON.stringify(S);$('bk').value=s;
+  try{await navigator.clipboard.writeText(s);toast('コピーしました。メモアプリなどに貼って保管してください')}catch(e){$('bk').select();toast('下の文字列を長押ししてコピーしてください')}};
+$('im').onclick=()=>{try{const o=JSON.parse($('bk').value);
+  if(!o||typeof o!=='object')throw 0;let n=0;
+  ['cards','payments','incomes','jobs','logs'].forEach(k=>{if(Array.isArray(o[k]))o[k].forEach(x=>{if(x&&x.id&&!S[k].some(y=>y.id===x.id)){S[k].push(x);n++}})});
+  if(o.allow&&o.allow.amount>0)S.allow=o.allow;
+  if(!n&&!(o.allow&&o.allow.amount>0))throw 0;
+  save();render();toast(n+'件を読み込みました')}catch(e){toast('読み込めませんでした。書き出した文字列をそのまま貼り付けてください。')}};
+render();
+</script>
+</body>
+</html>
